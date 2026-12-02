@@ -78,7 +78,8 @@ export class CliInquirer implements IInquirer {
                         required: question.required
                     });
                 }else{
-                    const { ui, valueHelp, ...cliQuestion } = question;
+                    // details are logged before the prompt: the CLI doesn't show them again
+                    const { ui, valueHelp, details, ...cliQuestion } = question;
                     oResponse = await cliInquirer[question.type](cliQuestion as any);
                 }
                 hash[question.name] = oResponse;

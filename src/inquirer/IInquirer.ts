@@ -24,7 +24,7 @@ export interface IInquirer {
      */
     getPrefix: () => string,
     /**
-     * Returns `true` if the inquirer is a UI client, able to render {@link Question.ui} and {@link Question.valueHelp}.
+     * Returns `true` if the inquirer is a UI client, able to render {@link Question.ui}, {@link Question.valueHelp} and {@link Question.details}.
      */
     isUi?: () => boolean
 }

@@ -2,6 +2,30 @@ import { ValueHelp } from "../valueHelp";
 import { QuestionUi } from "./QuestionUi";
 
 /**
+ * Context of a {@link Question}: what the answer applies to (e.g. the objects a confirmation deletes).
+ *
+ * UI clients show it with the question, in a scrollable box. The CLI and non interactive inquirers ignore it:
+ * log the same content before prompting, so the CLI shows it.
+ */
+export type QuestionDetails = {
+    /**
+     * what the content is, e.g. `9 objects will be deleted`
+     */
+    title?: string,
+    /**
+     * text, one item per line
+     */
+    text?: string,
+    /**
+     * table rows: each row has a value per {@link QuestionDetails.table.header} column
+     */
+    table?: {
+        header: string[],
+        data: string[][]
+    }
+};
+
+/**
  * A question to ask with {@link IInquirer.prompt}.
  */
 export type Question = {
@@ -62,5 +86,9 @@ export type Question = {
     /**
      * `input` only: list of suggested values, used by UI clients
      */
-    valueHelp?: ValueHelp
+    valueHelp?: ValueHelp,
+    /**
+     * context of the question, shown by UI clients only (see {@link QuestionDetails})
+     */
+    details?: QuestionDetails
 }
