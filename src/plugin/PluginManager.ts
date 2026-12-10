@@ -41,7 +41,11 @@ export type PluginModule = {
   /**
    * absolute path of the package directory
    */
-  location: string
+  location: string,
+  /**
+   * package version, from its `package.json`
+   */
+  version?: string
 }
 
 /**
@@ -107,7 +111,7 @@ class PluginManager {
               });
             };
             (loaded as PluginRegisterFn)(on);
-            this.plugins.push({ name, location: abs });
+            this.plugins.push({ name, location: abs, version: this.readVersion(abs) });
           }
         } catch (e) {
           Logger.error(e.toString(), true);
@@ -218,6 +222,15 @@ class PluginManager {
     return found;
   }
 
+  private readVersion(pkgDir: string): string | undefined {
+    try {
+      const version = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8")).version;
+      return typeof version === "string" ? version : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   private resolveMain(pkgDir: string): string {
     const pkgJson = JSON.parse(fs.readFileSync(path.join(pkgDir, "package.json"), "utf8"));
     const mainField = pkgJson.module ?? pkgJson.exports ?? pkgJson.main ?? "index.js";
@@ -245,6 +258,14 @@ export namespace Plugin {
       }
       await manager.load();
       return manager.getLoadedPlugins();
+    }
+
+    /**
+     * Returns the plugins loaded so far, without loading them.
+     * @returns loaded plugins, empty if {@link Plugin.load} wasn't called yet
+     */
+    export function getLoaded(): PluginModule[] {
+      return manager ? [...manager.getLoadedPlugins()] : [];
     }
 
     /**

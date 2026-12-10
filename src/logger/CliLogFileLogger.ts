@@ -3,7 +3,7 @@ import { CliLogger } from "./CliLogger";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "fs";
 import { randomUUID } from "crypto";
 import { join } from "path";
-import { getStackTrace } from "get-stack-trace";
+import { formatLogLine, getLogCaller, LogLineType } from "./LogLine";
 import { TreeLog } from "./TreeLog";
 
 /**
@@ -41,28 +41,8 @@ export class CliLogFileLogger extends CliLogger {
         return this._sessionId;
     }
 
-    private _getStackTrace(): string {
-        var sStackTrace: string;
-        try {
-            const aStackTrace = getStackTrace();
-            const oStackTrace = aStackTrace[5];
-
-            //extract trm-module
-            const moduleName = /(trm-[^\\\/]*)(?:\\{1,2}|\/{1,2})dist/gmi.exec(oStackTrace.fileName)[1];
-            sStackTrace = `[${moduleName}] ${oStackTrace.functionName} ${oStackTrace.lineNumber},${oStackTrace.columnNumber}`;
-        } catch (e) {
-            sStackTrace = ``;
-        }
-        return sStackTrace;
-    }
-
-    private _getDebugString(text: string, type: string) {
-        const sStackTrace = this._getStackTrace();
-        return `${type} ${new Date().toISOString()} ${sStackTrace}   ${text}`;
-    }
-
-    private _append(text: string, type: string) {
-        appendFileSync(this.getFilePath(), `\n${this._getDebugString(text, type)}`);
+    private _append(text: string, type: LogLineType) {
+        appendFileSync(this.getFilePath(), `\n${formatLogLine({ type, text, timestamp: new Date(), caller: getLogCaller() })}`);
     }
 
     /**
