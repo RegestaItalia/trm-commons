@@ -8,6 +8,12 @@ import { ILoggerProgressbar } from "./ILoggerProgressbar";
 import { ILoggerMultibar } from "./ILoggerMultibar";
 import { LogMessageOptions, LogOptions } from "./LogOptions";
 import { TransportProgress } from "./TransportProgress";
+import { getLogCaller, LogLine, LogLineType } from "./LogLine";
+
+/**
+ * Receives every message logged through {@link Logger}, whatever the logger instance.
+ */
+export type LogListener = (line: LogLine) => void;
 
 /**
  * Same as Node.js `util.inspect`, but hides authentication data (`_authData` and `_login` properties).
@@ -45,6 +51,73 @@ export namespace Logger {
      */
     export var logger: ILogger = new DummyLogger();
 
+    const listeners: LogListener[] = [];
+
+    /**
+     * Adds a listener that receives every message logged through this namespace, including debug messages,
+     * formatted as {@link CliLogFileLogger} writes them. A listener that throws is ignored.
+     * @param listener listener to add
+     */
+    export function addListener(listener: LogListener): void {
+        if (!listeners.includes(listener)) {
+            listeners.push(listener);
+        }
+    }
+
+    /**
+     * Removes a listener added with {@link Logger.addListener}.
+     * @param listener listener to remove
+     */
+    export function removeListener(listener: LogListener): void {
+        const index = listeners.indexOf(listener);
+        if (index >= 0) {
+            listeners.splice(index, 1);
+        }
+    }
+
+    function emit(type: LogLineType, text: string, debug?: boolean): void {
+        if (listeners.length === 0) {
+            return;
+        }
+        var line: LogLine;
+        try {
+            line = { type, text: typeof text === 'string' ? text : String(text), debug: !!debug, timestamp: new Date(), caller: getLogCaller() };
+        } catch (e) {
+            return;
+        }
+        for (const listener of [...listeners]) {
+            try {
+                listener(line);
+            } catch (e) {
+                // a listener must not break logging
+            }
+        }
+    }
+
+    function stringify(value: any): string {
+        try {
+            return JSON.stringify(value);
+        } catch (e) {
+            return String(value);
+        }
+    }
+
+    const TEXT_TYPES: Record<'success' | 'error' | 'warning' | 'info' | 'log', LogLineType> = {
+        success: 'OK  ',
+        error: 'ERR ',
+        warning: 'WARN',
+        info: 'INFO',
+        log: 'LOG '
+    };
+
+    const MSGTY_TYPES: Record<string, LogLineType> = {
+        A: 'ERR ',
+        E: 'ERR ',
+        W: 'WARN',
+        I: 'INFO',
+        S: 'OK  '
+    };
+
     function checkLogger(){
         if(!logger){
             throw new Error('Logger not initialized.');
@@ -68,6 +141,7 @@ export namespace Logger {
     function logText(method: 'success' | 'error' | 'warning' | 'info' | 'log', text: string, options?: boolean | LogOptions): void {
         checkLogger();
         const { debug, messageOptions } = parseOptions(options);
+        emit(TEXT_TYPES[method], text, debug);
         if (messageOptions) {
             return logger[method](text, debug, messageOptions);
         }
@@ -80,6 +154,7 @@ export namespace Logger {
      */
     export function loading(text: string, debug?: boolean): void {
         checkLogger();
+        emit('WAIT', text, debug);
         return logger.loading(text, debug);
     }
 
@@ -90,6 +165,7 @@ export namespace Logger {
      */
     export function transportProgress(progress: TransportProgress, debug?: boolean): void {
         checkLogger();
+        emit('WAIT', progress.text, debug);
         if (typeof logger.transportProgress === 'function') {
             return logger.transportProgress(progress, debug);
         }
@@ -142,6 +218,7 @@ export namespace Logger {
      */
     export function table(header: any, data: any, debug?: boolean): void {
         checkLogger();
+        emit('TABL', `${stringify(header)}${stringify(data)}`, debug);
         return logger.table(header, data, debug);
     }
 
@@ -151,6 +228,7 @@ export namespace Logger {
      */
     export function registryResponse(response: ResponseMessage, debug?: boolean): void {
         checkLogger();
+        emit('REG ', stringify(response), debug);
         return logger.registryResponse(response, debug);
     }
 
@@ -160,6 +238,7 @@ export namespace Logger {
      */
     export function tree(data: TreeLog, debug?: boolean): void {
         checkLogger();
+        emit('TREE', stringify(data), debug);
         return logger.tree(data, debug);
     }
 
@@ -195,6 +274,9 @@ export namespace Logger {
     export function msgty(msgty: string, text: string, options?: boolean | LogOptions): void {
         checkLogger();
         const { debug, messageOptions } = parseOptions(options);
+        if (MSGTY_TYPES[msgty]) {
+            emit(MSGTY_TYPES[msgty], text, debug);
+        }
         if (messageOptions) {
             return logger.msgty(msgty, text, debug, messageOptions);
         }

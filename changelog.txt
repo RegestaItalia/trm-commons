@@ -8,6 +8,12 @@ Legend
 + : added
 - : removed
 
+2026-12-10 v5.8.0
+-------------------
++ log listeners (Logger.addListener, Logger.removeListener): receive every message logged through Logger, debug messages included, whatever the logger instance, as the CLI log file writes it (formatLogLine, getLogCaller, LogLine)
++ loaded plugins without loading them (Plugin.getLoaded), with their package version (PluginModule.version)
+* CLI log file: the caller of a success, error or SAP message type (msgty) message was missing; it's the first stack frame outside the trm-commons logger now, instead of a fixed stack depth
+
 2026-12-02 v5.7.0
 -------------------
 + question details (Question.details): context of a question (title, text lines, table), shown by UI clients in a scrollable box; ignored by CLI and non interactive inquirers
