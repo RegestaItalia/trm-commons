@@ -8,6 +8,11 @@ Legend
 + : added
 - : removed
 
+2027-01-01 v5.8.1
+-------------------
++ CLI log file: optional session ID (CliLogFileLogger constructor), e.g. the TRM session ID of trm-core; a new UUID if omitted
+* Logger: a message that is not text, e.g. a caught error, crashed the CLI and console loggers; it's converted to text now
+
 2026-12-10 v5.8.0
 -------------------
 + log listeners (Logger.addListener, Logger.removeListener): receive every message logged through Logger, debug messages included, whatever the logger instance, as the CLI log file writes it (formatLogLine, getLogCaller, LogLine)
