@@ -81,7 +81,7 @@ export namespace Logger {
         }
         var line: LogLine;
         try {
-            line = { type, text: typeof text === 'string' ? text : String(text), debug: !!debug, timestamp: new Date(), caller: getLogCaller() };
+            line = { type, text, debug: !!debug, timestamp: new Date(), caller: getLogCaller() };
         } catch (e) {
             return;
         }
@@ -91,6 +91,21 @@ export namespace Logger {
             } catch (e) {
                 // a listener must not break logging
             }
+        }
+    }
+
+    /**
+     * Callers can pass a caught error instead of its text: loggers only handle strings.
+     */
+    function toText(value: any): string {
+        if (typeof value === 'string') {
+            return value;
+        }
+        try {
+            return String(value);
+        } catch (e) {
+            // e.g. an object without prototype
+            return inspect(value);
         }
     }
 
@@ -140,6 +155,7 @@ export namespace Logger {
 
     function logText(method: 'success' | 'error' | 'warning' | 'info' | 'log', text: string, options?: boolean | LogOptions): void {
         checkLogger();
+        text = toText(text);
         const { debug, messageOptions } = parseOptions(options);
         emit(TEXT_TYPES[method], text, debug);
         if (messageOptions) {
@@ -154,6 +170,7 @@ export namespace Logger {
      */
     export function loading(text: string, debug?: boolean): void {
         checkLogger();
+        text = toText(text);
         emit('WAIT', text, debug);
         return logger.loading(text, debug);
     }
@@ -273,6 +290,7 @@ export namespace Logger {
      */
     export function msgty(msgty: string, text: string, options?: boolean | LogOptions): void {
         checkLogger();
+        text = toText(text);
         const { debug, messageOptions } = parseOptions(options);
         if (MSGTY_TYPES[msgty]) {
             emit(MSGTY_TYPES[msgty], text, debug);
